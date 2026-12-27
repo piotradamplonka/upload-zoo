@@ -10,13 +10,15 @@ Start with [EXIF 6](https://piotradamplonka.github.io/upload-zoo/#exif-6). The J
 
 ## Get the files
 
-Download the [ZIP](https://piotradamplonka.github.io/upload-zoo/upload-zoo.zip) (3.6 MiB) and extract it, or run these commands in a POSIX shell.
+Download the [ZIP](https://piotradamplonka.github.io/upload-zoo/upload-zoo.zip) (450 KiB) and extract it, or run these commands in a POSIX shell.
 
 ```sh
 curl -fLO https://piotradamplonka.github.io/upload-zoo/upload-zoo.zip
 unzip upload-zoo.zip -d upload-zoo-data
 cd upload-zoo-data
 ```
+
+To verify all originals, run `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. Use a UTF-8 capable extractor and keep the directory structure intact.
 
 Upload a single file to your local endpoint. Adjust the URL and form field for your app.
 
@@ -55,7 +57,9 @@ await expect(preview).toHaveJSProperty('naturalWidth', 480);
 await expect(preview).toHaveJSProperty('naturalHeight', 320);
 ```
 
-Adapt the locators to your app. For an API-only example, [upload.spec.js](examples/upload.spec.js) sends every file to a local multipart receiver and checks the name, MIME type, length, checksum and inclusive 1 MiB policy.
+Adapt the locators to your app. For mirrored images, add [corner-color assertions](tests/test_corpus.py) to your image-processing tests. For an API-only example, [upload.spec.js](examples/upload.spec.js) sends every file to a local multipart receiver and checks the name, MIME type, length, checksum and inclusive 1 MiB policy.
+
+**Testing duplicate names?** Extract the ZIP so the browser cannot rename the second download. Select `fixtures/filenames/a/avatar.png` and `fixtures/filenames/b/avatar.png` together. The final Playwright test submits them in one request and verifies two different hashes under the same name.
 
 ### Python and Pillow
 

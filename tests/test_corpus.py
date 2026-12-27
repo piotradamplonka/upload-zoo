@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def test_distribution():
     paths = {c["path"] for c in cases.values()}
     assert len(paths) == len(cases)
     assert paths | {"fixtures/LICENSE.txt"} == {
-        p.relative_to(ROOT).as_posix()
+        unicodedata.normalize("NFC", p.relative_to(ROOT).as_posix())
         for p in (ROOT / "fixtures").rglob("*")
         if p.is_file()
     }
@@ -35,10 +36,17 @@ def test_distribution():
     }
     with zipfile.ZipFile(ROOT / "upload-zoo.zip") as archive:
         assert sorted(archive.namelist()) == sorted(
-            paths | refs | {"manifest.json", "fixtures/LICENSE.txt"}
+            paths | refs | {"manifest.json", "fixtures/LICENSE.txt", "SHA256SUMS"}
         )
         for path in archive.namelist():
             assert archive.read(path) == (ROOT / path).read_bytes()
+
+
+def test_checksums():
+    lines = (ROOT / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    assert sorted(lines) == sorted(
+        f"{case['sha256']}  {case['path']}" for case in cases.values()
+    )
 
 
 @pytest.mark.parametrize("key", cases)
@@ -59,8 +67,19 @@ def test_manifest(key):
 @pytest.mark.parametrize("tag", range(1, 9))
 def test_exif(tag):
     with load(f"exif-{tag}") as im:
-        assert im.getexif()[274] == tag
+        assert im.getexif()[274] == cases[f"exif-{tag}"]["orientation"] == tag
         assert im.size == ((480, 320) if tag < 5 else (320, 480))
+        with Image.open(ROOT / cases[f"exif-{tag}"]["storedPreview"]) as stored:
+            assert stored.size == im.size
+            for x, y in [
+                (24, 24),
+                (24, im.height - 25),
+                (im.width - 25, 24),
+                (im.width - 25, im.height - 25),
+            ]:
+                assert im.getpixel((x, y)) == pytest.approx(
+                    stored.getpixel((x, y)), abs=5
+                )
         img = ImageOps.exif_transpose(im)
         assert img.size == (480, 320)
         for point, expected in {
@@ -76,6 +95,8 @@ def test_size_boundary():
     pixels = set()
     for delta, key in enumerate(["below-1mib", "exact-1mib", "above-1mib"], start=-1):
         assert (ROOT / cases[key]["path"]).stat().st_size == 1048576 + delta
+        assert cases[key]["limitBytes"] == 1048576
+        assert cases[key]["deltaBytes"] == delta
         with load(key) as im:
             pixels.add(im.tobytes())
     assert len(pixels) == 1
@@ -91,10 +112,14 @@ def test_color():
             assert im.mode == mode
             assert set(im.convert("RGBA").getchannel("A").tobytes()) == alpha
     with load("gray-16") as im:
+        assert cases["gray-16"]["bitDepth"] == 16
         assert im.mode == "I;16" and im.getextrema() == (0, 65535)
         assert len(im.convert("I").getcolors(512)) == 512
     with load("cmyk") as im:
         assert im.mode == "CMYK"
+        low, high = im.getchannel("K").getextrema()
+        assert low == 0 and high >= 220
+        assert im.getpixel((190, 170))[3] >= 210
     with load("grayscale") as im:
         assert im.mode == "L"
 
@@ -102,13 +127,13 @@ def test_color():
 @pytest.mark.parametrize("key", ["animated-gif", "animated-webp"])
 def test_animation(key):
     with load(key) as im:
-        assert im.n_frames == 4 and im.info["loop"] == 0
+        assert im.n_frames == 4 and im.info["loop"] == cases[key]["loop"] == 0
         previous = None
         for n in range(4):
             im.seek(n)
             pixels = im.convert("RGB").tobytes()
             assert pixels != previous
-            assert im.info["duration"] == 200
+            assert im.info["duration"] == cases[key]["frameDurationMs"] == 200
             previous = pixels
 
 

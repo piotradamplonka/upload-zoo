@@ -5,3 +5,4 @@
 *.webp binary
 *.zip binary
 *.woff2 binary
+docs/SHA256SUMS text eol=lf

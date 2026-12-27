@@ -43,7 +43,7 @@
           <h1>Test files for<br><span>tricky<svg viewBox="0 0 220 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffbd12" stroke="none" d="M3 13Q85 -6 218 6L216 14Q110 8 4 20L9 16Z"/></svg></span> uploads.</h1>
           <p>30 free image fixtures for testing EXIF rotation, transparency, file size limits, and more.</p>
           <div class="actions">
-            <a class="primary" href="upload-zoo.zip" download><svg><use href="#download"/></svg>Download all <small>ZIP · 3.6 MiB</small></a>
+            <a class="primary" href="upload-zoo.zip" download><svg><use href="#download"/></svg>Download all <small>ZIP · 450 KiB</small></a>
             <a class="manifest" href="manifest.json"><svg><use href="#code"/></svg>View manifest</a>
           </div>
         </div>
@@ -65,7 +65,7 @@
         </label>
       </div>
       <div class="filters" role="group" aria-label="Category"></div>
-      <div id="grid"><p>Loading fixtures…</p></div>
+      <div id="grid"></div>
       <noscript>To browse without JavaScript, open the <a href="manifest.json">JSON manifest</a> or download the ZIP above.</noscript>
       <div class="empty" hidden><h3>No matching fixtures</h3><button class="secondary" id="reset">Clear filters</button></div>
     </section>
@@ -105,6 +105,7 @@
   <dialog aria-labelledby="case-name">
     <div class="dialog-top">
       <span class="badge"></span>
+      <button id="copy-case"><svg><use href="#copy"/></svg>Copy case link</button>
       <button class="square" id="dismiss" aria-label="Close details" autofocus><svg><use href="#close"/></svg></button>
     </div>
     <div class="dialog-content">
@@ -115,10 +116,17 @@
       </div>
       <div>
         <h2 id="case-name"></h2>
-        <bdi id="filename"></bdi>
+        <div class="file-path">
+          <bdi id="filename" dir="ltr"></bdi>
+          <button id="copy-path"><svg><use href="#copy"/></svg>Copy path</button>
+        </div>
         <p id="check"></p>
         <h3>Expected result</h3>
         <p id="expected"></p>
+        <p id="pair" hidden>
+          <a href="upload-zoo.zip" download>Extract the ZIP</a> to keep the two folders separate.
+          Browsers may rename the second download. <a id="sibling"></a>
+        </p>
         <dl></dl>
         <div class="actions">
           <a class="primary save" download><svg><use href="#download"/></svg>Download file</a>

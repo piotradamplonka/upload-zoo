@@ -1,8 +1,6 @@
+import { categories, fileSize, search } from './search.js';
+
 const $ = selector => document.querySelector(selector);
-const categories = {
-  all: 'All files', orientation: 'EXIF orientation', color: 'Color & alpha',
-  size: 'File size', dimensions: 'Dimensions', filenames: 'Filenames', animation: 'Animation',
-};
 let cases = [];
 let category = 'all';
 const dialog = $('dialog');
@@ -11,8 +9,6 @@ const format = $('#format');
 const grid = $('#grid');
 
 const fileURL = file => new URL(file.path.split('/').map(encodeURIComponent).join('/'), location.href).href;
-const fileSize = n => n >= 1048575 ? n.toLocaleString('en-US') + ' B'
-  : n >= 1024 ? (n / 1024).toFixed(1) + ' KiB' : n + ' B';
 const dimensions = (width, height) => width + ' × ' + height;
 const filterButtons = () => document.querySelectorAll('.filters button');
 
@@ -21,6 +17,7 @@ function setupArt(box, file) {
   if (['indexed', 'transparent', 'half-alpha'].includes(file.id)) box.classList.add('alpha');
   if (['tall', 'wide'].includes(file.id)) box.classList.add(file.id);
   if (file.id === 'panorama') box.classList.add('contain');
+  if (file.orientation) box.classList.add('oriented');
   const img = box.querySelector('img');
   img.src = file.preview;
 }
@@ -45,18 +42,8 @@ function card(file) {
 }
 
 function render() {
-  const words = query.value.trim().toLowerCase().split(/\s+/);
-  const matches = cases.filter(file => {
-    if (category !== 'all' && file.category !== category) return false;
-    if (format.value && file.format !== format.value) return false;
-    const text = [file.id, file.title, categories[file.category], file.path, file.mode,
-      file.format, file.mime, file.width + 'x' + file.height, file.bytes,
-      file.check, file.expected].join(' ').toLowerCase();
-    return words.every(word => text.includes(word));
-  });
+  const matches = search(cases, { category, format: format.value, query: query.value });
   for (const button of filterButtons()) button.setAttribute('aria-pressed', category === button.dataset.category);
-  if (category === 'orientation') matches.sort((a, b) => a.orientation - b.orientation);
-  if (category === 'size') matches.sort((a, b) => a.bytes - b.bytes);
   grid.replaceChildren(...matches.map(card));
   $('#count').textContent = matches.length;
   $('.empty').hidden = matches.length > 0;
@@ -98,7 +85,15 @@ function showCase() {
   }
   $('dialog .badge').textContent = file.format + ' / ' + categories[file.category];
   $('#case-name').textContent = file.title;
-  $('#filename').textContent = file.path.split('/').at(-1);
+  $('#filename').textContent = file.path;
+  $('#copy-path').onclick = () => copy($('#copy-path'), file.path);
+  $('#copy-case').onclick = () => copy($('#copy-case'), location.href);
+  const pair = cases.find(other => other !== file && other.path.split('/').at(-1) === file.path.split('/').at(-1));
+  $('#pair').hidden = !pair;
+  if (pair) {
+    $('#sibling').href = '#' + pair.id;
+    $('#sibling').textContent = 'View ' + pair.title;
+  }
   $('#check').textContent = file.check;
   $('#expected').textContent = file.expected;
   const facts = {
@@ -160,7 +155,7 @@ document.addEventListener('keydown', event => {
 
 const snippets = {
   shell: '# Point this at your local upload endpoint\ncurl -F "file=@fixtures/size/exact-1mib.png" \\\n  http://localhost:3000/upload',
-  js: "// Inside a Playwright test with your upload page open\nawait page.locator('input[type=file]').setInputFiles(\n  'fixtures/orientation/exif-6.jpg'\n);",
+  js: "// In a Playwright test, adapt both locators to your form\nawait page.locator('input[type=file]').setInputFiles(\n  'fixtures/orientation/exif-6.jpg'\n);\nconst img = page.getByRole('img', { name: 'Upload preview' });\nawait expect(img).toHaveJSProperty('naturalWidth', 480);\nawait expect(img).toHaveJSProperty('naturalHeight', 320);",
   py: "# Requires Pillow\nfrom PIL import Image, ImageOps\n\nwith Image.open('fixtures/orientation/exif-6.jpg') as img:\n    assert img.size == (320, 480)\n    assert ImageOps.exif_transpose(img).size == (480, 320)",
 };
 $('#sample').textContent = snippets.shell;

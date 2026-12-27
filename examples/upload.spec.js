@@ -14,10 +14,15 @@ test.beforeAll(async () => {
   server = createServer(async (req, res) => {
     try {
       const body = new Response(req, { headers: { 'content-type': req.headers['content-type'] } });
-      const file = (await body.formData()).get('file');
-      const sha256 = createHash('sha256').update(new Uint8Array(await file.arrayBuffer())).digest('hex');
-      res.writeHead(file.size <= 1024 ** 2 ? 200 : 413, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ name: file.name, size: file.size, mime: file.type, sha256 }));
+      const files = (await body.formData()).getAll('file');
+      if (!files.length) throw new Error('Missing file');
+      const parts = await Promise.all(files.map(async file => ({
+        name: file.name, size: file.size, mime: file.type,
+        sha256: createHash('sha256').update(new Uint8Array(await file.arrayBuffer())).digest('hex'),
+      })));
+      const tooLarge = parts.some(part => part.size > 1024 ** 2);
+      res.writeHead(tooLarge ? 413 : 200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(parts));
     } catch (error) {
       res.writeHead(400).end(String(error));
     }
@@ -40,8 +45,24 @@ for (const fixture of fixtures) {
       multipart: { file: { name, mimeType: fixture.mime, buffer: readFileSync(url) } },
     });
     expect(response.status()).toBe(fixture.id === 'above-1mib' ? 413 : 200);
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toEqual([{
       name, size: fixture.bytes, mime: fixture.mime, sha256: fixture.sha256,
-    });
+    }]);
   });
 }
+
+test('two files with the same name in one request', async ({ request }) => {
+  const pair = fixtures.filter(f => f.path.endsWith('/avatar.png'));
+  expect(pair).toHaveLength(2);
+  const form = new FormData();
+  for (const fixture of pair) {
+    const data = readFileSync(new URL(fixture.path, root));
+    form.append('file', new File([data], 'avatar.png', { type: fixture.mime }));
+  }
+  const response = await request.post(endpoint, { multipart: form });
+  expect(response.status()).toBe(200);
+  const parts = await response.json();
+  expect(parts.map(p => p.name)).toEqual(['avatar.png', 'avatar.png']);
+  expect(parts.map(p => p.sha256)).toEqual(pair.map(f => f.sha256));
+  expect(parts[0].sha256).not.toBe(parts[1].sha256);
+});

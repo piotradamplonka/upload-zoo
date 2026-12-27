@@ -141,13 +141,18 @@ def colors():
         "The frog is opaque. The background shows through around it.",
         animal("frog", None),
     )
+    # Pillow's default conversion puts the entire outline in CMY. Use K alone
+    # for the dark pixels so a dropped black channel erases the rabbit's eyes.
+    rabbit = animal("rabbit", PURPLE).convert("CMYK")
+    outline = rabbit.getchannel("C").point(lambda x: 255 if x > 200 else 0)
+    rabbit.paste((0, 0, 0, 225), mask=outline)
     add(
         "cmyk",
         "color",
         "CMYK JPEG",
         "Treating four print channels as RGBA can invert colors or lose the black channel.",
-        "A white rabbit sits on lavender after conversion to RGB. This CMYK sample has no ICC profile.",
-        encode(animal("rabbit", PURPLE).convert("CMYK"), "JPEG", quality=95),
+        "A white rabbit with dark eyes and outlines sits on lavender. Its outlines use black ink alone. This sample has no ICC profile.",
+        encode(rabbit, "JPEG", quality=95),
     )
     bee = animal("bee", None)
     bee.putalpha(bee.getchannel("A").point(lambda x: 128 if x else 0))
@@ -399,7 +404,12 @@ def build():
         encoding="utf-8",
         newline="\n",
     )
-    members = ["manifest.json", "fixtures/LICENSE.txt"]
+    (OUT / "SHA256SUMS").write_text(
+        "".join(f"{case['sha256']}  {case['path']}\n" for case in cases),
+        encoding="utf-8",
+        newline="\n",
+    )
+    members = ["manifest.json", "fixtures/LICENSE.txt", "SHA256SUMS"]
     for case in cases:
         members.extend(
             case[k] for k in ("path", "preview", "storedPreview") if k in case
@@ -408,6 +418,7 @@ def build():
         for path in sorted(members):
             entry = zipfile.ZipInfo(path, date_time=(2026, 1, 1, 0, 0, 0))
             entry.create_system = 3
+            entry.compress_type = zipfile.ZIP_DEFLATED
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, (OUT / path).read_bytes())
     print(f"Built {len(cases)} fixtures in {OUT}")
