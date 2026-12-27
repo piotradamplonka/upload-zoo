@@ -11,8 +11,8 @@
   <meta property="og:image" content="https://piotradamplonka.github.io/upload-zoo/assets/social.png">
   <link rel="icon" href="assets/paw.svg">
   <link rel="preload" href="assets/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="app.js"></script>
+  <link rel="stylesheet" href="styles.css?v=1.0.0">
+  <script type="module" src="app.js?v=1.0.0"></script>
 </head>
 <body>
   <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -43,8 +43,8 @@
           <h1>Test files for<br><span>tricky<svg viewBox="0 0 220 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffbd12" stroke="none" d="M3 13Q85 -6 218 6L216 14Q110 8 4 20L9 16Z"/></svg></span> uploads.</h1>
           <p>30 free image fixtures for testing EXIF rotation, transparency, file size limits, and more.</p>
           <div class="actions">
-            <a class="primary" href="upload-zoo.zip" download><svg><use href="#download"/></svg>Download all <small>ZIP · 450 KiB</small></a>
-            <a class="manifest" href="manifest.json"><svg><use href="#code"/></svg>View manifest</a>
+            <a class="primary" href="upload-zoo.zip?v=1.0.0" download><svg><use href="#download"/></svg>Download all <small>ZIP · 450 KiB</small></a>
+            <a class="manifest" href="manifest.json?v=1.0.0"><svg><use href="#code"/></svg>View manifest</a>
           </div>
         </div>
         <img src="assets/zoo.webp" width="1150" height="698" fetchpriority="high" alt="A tiger, giraffe and toucan peeking out of an upload folder">
@@ -124,7 +124,7 @@
         <h3>Expected result</h3>
         <p id="expected"></p>
         <p id="pair" hidden>
-          <a href="upload-zoo.zip" download>Extract the ZIP</a> to keep the two folders separate.
+          <a href="upload-zoo.zip?v=1.0.0" download>Extract the ZIP</a> to keep the two folders separate.
           Browsers may rename the second download. <a id="sibling"></a>
         </p>
         <dl></dl>

@@ -1,4 +1,4 @@
-import { categories, fileSize, search } from './search.js';
+import { categories, fileSize, search } from './search.js?v=1.0.0';
 
 const $ = selector => document.querySelector(selector);
 let cases = [];
@@ -8,7 +8,9 @@ const query = $('#query');
 const format = $('#format');
 const grid = $('#grid');
 
-const fileURL = file => new URL(file.path.split('/').map(encodeURIComponent).join('/'), location.href).href;
+const version = new URL(import.meta.url).search;
+const asset = path => new URL(path.split('/').map(encodeURIComponent).join('/') + version, location.href).href;
+const fileURL = file => asset(file.path);
 const dimensions = (width, height) => width + ' × ' + height;
 const filterButtons = () => document.querySelectorAll('.filters button');
 
@@ -19,7 +21,7 @@ function setupArt(box, file) {
   if (file.id === 'panorama') box.classList.add('contain');
   if (file.orientation) box.classList.add('oriented');
   const img = box.querySelector('img');
-  img.src = file.preview;
+  img.src = asset(file.preview);
 }
 
 function download(link, file) {
@@ -62,11 +64,11 @@ function preview(file) {
     art.classList.toggle('portrait', Boolean(alternate && file.orientation >= 5));
     if (file.orientation) {
       toggle.textContent = alternate ? 'Show expected result' : 'Show stored pixels';
-      img.src = alternate ? file.storedPreview : file.preview;
+      img.src = asset(alternate ? file.storedPreview : file.preview);
       note.textContent = alternate ? 'Before applying EXIF orientation' : 'After applying EXIF orientation';
     } else if (file.frames > 1) {
       toggle.textContent = alternate ? 'Stop animation' : 'Play animation';
-      img.src = alternate ? fileURL(file) : file.preview;
+      img.src = alternate ? fileURL(file) : asset(file.preview);
       note.textContent = file.frames + ' frames · ' + file.frameDurationMs + ' ms each · infinite loop';
     } else {
       note.textContent = ['tall', 'wide'].includes(file.id) ? 'Short side enlarged for visibility.'
@@ -169,7 +171,7 @@ for (const tab of document.querySelectorAll('[data-lang]')) {
 $('#copy-code').onclick = () => copy($('#copy-code'), $('#sample').textContent);
 
 async function start() {
-  const response = await fetch('manifest.json');
+  const response = await fetch(asset('manifest.json'));
   if (!response.ok) throw new Error('Manifest unavailable');
   cases = (await response.json()).fixtures;
   for (const [key, title] of Object.entries(categories)) {

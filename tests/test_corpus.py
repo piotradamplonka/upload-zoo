@@ -49,6 +49,17 @@ def test_checksums():
     )
 
 
+def test_gallery_release():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    app = (ROOT / "app.js").read_text(encoding="utf-8")
+    version = manifest["version"]
+    for path in ["styles.css", "app.js", "manifest.json", "upload-zoo.zip"]:
+        assert f'"{path}?v={version}"' in html
+    assert f"search.js?v={version}" in app
+    size = round((ROOT / "upload-zoo.zip").stat().st_size / 1024)
+    assert f"ZIP · {size} KiB" in html
+
+
 @pytest.mark.parametrize("key", cases)
 def test_manifest(key):
     case = cases[key]
